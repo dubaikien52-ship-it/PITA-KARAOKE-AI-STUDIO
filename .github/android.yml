@@ -1,0 +1,53 @@
+name: Build PITA MV KARAOKE PRO APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Android
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fix source filenames
+        run: |
+          if [ -f "src/main.js." ]; then mv "src/main.js." "src/main.js"; fi
+          if [ -f "style.css" ]; then cp "style.css" "src/style.css"; fi
+
+      - name: Install packages
+        run: npm install
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Create Android project
+        run: npx cap add android
+
+      - name: Sync Android
+        run: npx cap sync android
+
+      - name: Build APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PITA-MV-KARAOKE-PRO-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
